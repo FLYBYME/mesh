@@ -67,7 +67,8 @@ describe('a handler\'s server fault is logged on the node that threw it', () => 
     beforeAll(async () => {
         serverApp = new MeshApp({ nodeID: 'fault-server-node', logger: serverLines });
         serverApp.use(new RegistryModule({ implementation: PlacementRegistry }));
-        serverApp.use(new NetworkModule({ port: 6561, transports: [new WSTransport(serializer, 6561, '127.0.0.1')] }));
+        // Ports of its own: at RemoteChainCalls' 6561 and 6562, whichever started second failed when the two ran at once.
+        serverApp.use(new NetworkModule({ port: 6566, transports: [new WSTransport(serializer, 6566, '127.0.0.1')] }));
         serverApp.use(new BrokerModule());
         await serverApp.start();
         server = serverApp.getProvider<ServiceBroker>('broker');
@@ -90,7 +91,7 @@ describe('a handler\'s server fault is logged on the node that threw it', () => 
         clientApp = new MeshApp({ nodeID: 'fault-client-node', logger: clientLines });
         clientApp.use(new RegistryModule({ implementation: PlacementRegistry }));
         clientApp.use(new NetworkModule({
-            port: 6562, transports: [new WSTransport(serializer, 6562, '127.0.0.1')], bootstrapNodes: ['ws://127.0.0.1:6561'],
+            port: 6567, transports: [new WSTransport(serializer, 6567, '127.0.0.1')], bootstrapNodes: ['ws://127.0.0.1:6566'],
         }));
         clientApp.use(new BrokerModule());
         await clientApp.start();

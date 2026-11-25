@@ -30,9 +30,25 @@ export interface ContractDeclaration {
     readonly timeout?: number;
 }
 
+/**
+ * Each zod schema's JSON Schema, made once: a schema object never changes once built. Made anew on every
+ * description, api.surfdns.net's 1,785 calls cost about 3 s on the node's one thread each time an add-on's act
+ * checked a call, and every act beside it waited (SUR-473, 11-24). What depends on more than the schema -- a
+ * collection's hidden fields, which a later copy may change -- is still applied on each call (outputOf).
+ */
+const jsonSchemas = new WeakMap<ToolContract['inputSchema'], Record<string, unknown>>();
+
 function jsonSchema(schema: ToolContract['inputSchema']): Record<string, unknown> {
+    const made = jsonSchemas.get(schema);
+
+    if (made !== undefined) return { ...made };
+
     const out: unknown = zodToJsonSchema(schema);
-    return typeof out === 'object' && out !== null && !Array.isArray(out) ? Object.fromEntries(Object.entries(out)) : {};
+    const shaped = typeof out === 'object' && out !== null && !Array.isArray(out) ? Object.fromEntries(Object.entries(out)) : {};
+
+    jsonSchemas.set(schema, shaped);
+
+    return { ...shaped };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
